@@ -1,0 +1,190 @@
+import pygame, sys
+from config import *
+from sprites import *
+import gym
+from gym import spaces
+import numpy as np
+import random
+import time
+from collections import deque
+
+MOVES_GOAL = 100
+
+MAX_TICKS = FPS*60*60*100
+
+class RacerEnv(gym.Env):
+    """Custom Environment that follows gym interface"""
+
+    def __init__(self):
+        super(RacerEnv, self).__init__()
+        # Define action and observation space
+        # They must be gym.spaces objects
+        # Example when using discrete actions:
+        self.action_space = spaces.Discrete(5)  # 0:none, 1:w, 2:a, 3:d, 4:s
+        # Example for using image as input (channel-first; channel-last also works):
+        self.observation_space = spaces.Box(low=-100, high=WIN_WIDTH+100,
+                                            shape=(MOVES_GOAL + 8,), dtype=np.float64)
+
+    def createTilemap(self):
+        for i, row in enumerate(track1):
+            for j, col in enumerate(row):
+                Block(self, j, i, self.background_spritesheet.get_sprite(int(col)%8, int(col)//8, TILESIZE, TILESIZE))
+
+    def events(self):
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.done = True
+
+    def calc_reward(self):
+        # 1672345566
+        # self.reward = 1
+        # if self.car_mo < -0.5:
+        #     self.reward += abs(self.car_mo)
+        # else:
+        #     self.reward -= 1
+        # self.score += self.reward
+
+        # 1672379198
+        # self.reward = 1
+        # if self.car_mo < -1:
+        #     self.reward += min(abs(self.car_mo), 4)
+        # else:
+        #     self.reward -= 1
+        # self.score += self.reward
+
+        # 1672412251
+        self.reward = 1
+        for p in self.ai_player.sprites()[1:]:
+            if p.height < 20:
+                self.reward -= 1
+        if self.reward == 1 and self.car_mo < -1:
+            self.reward += 2*min(abs(self.car_mo), 4)
+        else:
+            self.reward -= 1
+        self.score += self.reward
+
+
+    def gameover(self):
+        for p in self.ai_player.sprites()[1:]:
+            if p.height < 5:
+                self.done = True
+
+    def update(self, action):
+        self.all_sprites.update()
+        self.ai_player.update(action)
+        self.car_mo = self.ai_player.sprites()[0].mo
+        self.calc_reward()
+        color = (0, 0, 0)
+
+        if self.reward > 0:
+            color = (0, 0, 200)
+        elif self.reward < 0:
+            color = (200, 0, 0)
+
+        self.time = 'Time: ' + '{:0>2}'.format(self.count // 216000) + ':' + '{:0>2}'.format((self.count // 3600) % 60) + ':' + '{:0>2}'.format((self.count // 60) % 60)
+        self.time_surface = self.my_font.render(self.time, False, (0,0,0))
+        self.score_surface = self.my_font.render('Score: ' + str(int(self.score)), False, color)
+        self.speed_surface = self.my_font.render('Speed: ' + str(round(-self.car_mo, 2)), False, (0,0,0))
+
+    def draw(self):
+        self.screen.fill(BLACK)
+        self.all_sprites.draw(self.screen)
+        self.ai_player.draw(self.screen)
+
+        self.screen.blit(self.speed_surface, (20, WIN_HEIGHT - 3 * TEXTSIZE - 40))
+        self.screen.blit(self.time_surface, (20, WIN_HEIGHT - 2 * TEXTSIZE - 30))
+        self.screen.blit(self.score_surface, (20, WIN_HEIGHT - TEXTSIZE - 20))
+
+        self.clock.tick(FPS)
+        pygame.display.update()
+
+    def step(self, action):
+
+        self.count +=1
+
+        self.prev_actions.append(action)
+
+        self.events()
+        self.update(action)
+        self.draw()
+        self.gameover()
+
+        if self.count >= MAX_TICKS:
+            self.done = True
+            print(self.score)
+        elif self.done:
+            self.reward = -10000
+            print(self.score-10000)
+            print(self.time)
+
+        info = {}
+
+        car_mo = self.ai_player.sprites()[0].mo
+
+        p1_dist = self.ai_player.sprites()[1].height
+        p2_dist = self.ai_player.sprites()[2].height
+        p3_dist = self.ai_player.sprites()[3].height
+        p4_dist = self.ai_player.sprites()[4].height
+        p5_dist = self.ai_player.sprites()[5].height
+        p6_dist = self.ai_player.sprites()[6].height
+        p7_dist = self.ai_player.sprites()[7].height
+
+        observation = [car_mo, p1_dist, p2_dist, p3_dist, p4_dist, p5_dist, p6_dist, p7_dist] + list(
+            self.prev_actions)
+        observation = np.array(observation)
+
+        return observation, self.reward, self.done, info
+
+    # Racer game init method
+    def reset(self):
+
+        self.done = False
+        self.score = 0
+        self.prev_action = 0
+        self.reward = 0
+        self.count = 0
+
+        pygame.init()
+        self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
+        self.clock = pygame.time.Clock()
+
+        self.background_spritesheet = SpriteSheet('RaceTrack2.png')
+        self.player_img = pygame.image.load('car1.png').convert()
+        self.player_img.set_colorkey(BLACK)
+
+        self.all_sprites = pygame.sprite.LayeredUpdates()
+        self.background = pygame.sprite.LayeredUpdates()
+        self.ai_player = AI_Player(self, 6, 5)
+        self.car_mo = 0
+
+        self.createTilemap()
+
+        self.my_font = pygame.font.SysFont('Comic Sans MS', TEXTSIZE)
+
+        # observation: car_mo, p1_dist, p2_dist, p3_dist, p4_dist, p5_dist, p6_dist, p7_dist, prev_actions
+
+        car_mo = self.ai_player.sprites()[0].mo
+
+        p1_dist = self.ai_player.sprites()[1].height
+        p2_dist = self.ai_player.sprites()[2].height
+        p3_dist = self.ai_player.sprites()[3].height
+        p4_dist = self.ai_player.sprites()[4].height
+        p5_dist = self.ai_player.sprites()[5].height
+        p6_dist = self.ai_player.sprites()[6].height
+        p7_dist = self.ai_player.sprites()[7].height
+
+        self.prev_actions = deque(maxlen=MOVES_GOAL)  # however long we aspire the snake to be
+        for i in range(MOVES_GOAL):
+            self.prev_actions.append(-1)  # to create history
+
+        observation = [car_mo, p1_dist, p2_dist, p3_dist, p4_dist, p5_dist, p6_dist, p7_dist] + list(
+            self.prev_actions)
+        observation = np.array(observation)
+
+        return observation  # reward, done, info can't be included
+
+    # def render(self, mode='human'):
+    #     ...
+    #
+    # def close(self):
+    #     ...

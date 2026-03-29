@@ -1,0 +1,17 @@
+from stable_baselines3 import PPO
+from racerenv import RacerEnv
+
+models_dir = "models/1672412251"
+
+env = RacerEnv()  # continuous: LunarLanderContinuous-v2
+env.reset()
+
+model_path = f"{models_dir}/720000.zip"
+model = PPO.load(model_path, env=env)
+
+TIMESTEPS = 10000
+iters = 100
+while iters < 125:
+    iters += 1
+    model.learn(total_timesteps=TIMESTEPS, reset_num_timesteps=False, tb_log_name=f"PPO")
+    model.save(f"{models_dir}/{TIMESTEPS*iters}")
