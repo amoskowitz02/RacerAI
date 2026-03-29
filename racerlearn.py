@@ -1,6 +1,6 @@
 import argparse
 from stable_baselines3 import PPO
-from stable_baselines3.common.vec_env import SubprocVecEnv
+from stable_baselines3.common.vec_env import DummyVecEnv
 import os
 from racerenv import RacerEnv
 import time
@@ -29,7 +29,7 @@ def main():
     os.makedirs(logdir, exist_ok=True)
 
     if args.envs > 1:
-        env = SubprocVecEnv([make_env(args.map) for _ in range(args.envs)])
+        env = DummyVecEnv([make_env(args.map) for _ in range(args.envs)])
     else:
         env = RacerEnv(map_number=args.map)
         env.reset()
