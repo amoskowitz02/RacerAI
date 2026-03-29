@@ -79,15 +79,13 @@ class RacerEnv(gym.Env):
         #     self.reward -= 1
         # self.score += self.reward
 
-        # 1672412251
-        self.reward = 1
+        # Reward: penalize standing still, reward speed, penalize wall proximity
+        speed = abs(self.car_mo)
+        self.reward = -1  # base penalty — must drive to earn positive reward
         for p in self.ai_player.sprites()[1:]:
             if p.height < 20:
                 self.reward -= 1
-        if self.reward == 1 and self.car_mo < -1:
-            self.reward += 2*min(abs(self.car_mo), 4)
-        else:
-            self.reward -= 1
+        self.reward += 3 * min(speed, 4)  # speed bonus always applies (max +12)
         self.score += self.reward
 
 
