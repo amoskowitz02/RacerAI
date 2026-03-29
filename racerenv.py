@@ -18,7 +18,12 @@ class RacerEnv(gym.Env):
 
     def __init__(self, map_number=1):
         super(RacerEnv, self).__init__()
-        self.map_config = MAPS[map_number]
+        self.map_number = map_number
+        if map_number == 0:
+            # Random map mode: pick a random map, will re-pick on each reset()
+            self.map_config = MAPS[random.choice(list(MAPS.keys()))]
+        else:
+            self.map_config = MAPS[map_number]
         self.boundary_colors = self.map_config["boundary_colors"]
         # Define action and observation space
         # They must be gym.spaces objects
@@ -147,6 +152,10 @@ class RacerEnv(gym.Env):
         self.prev_action = 0
         self.reward = 0
         self.count = 0
+
+        if self.map_number == 0:
+            self.map_config = MAPS[random.choice(list(MAPS.keys()))]
+            self.boundary_colors = self.map_config["boundary_colors"]
 
         pygame.init()
         self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))

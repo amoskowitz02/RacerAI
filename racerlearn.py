@@ -5,7 +5,7 @@ from racerenv import RacerEnv
 import time
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--map", type=int, default=1, help="Map number to load")
+parser.add_argument("--map", type=int, default=1, help="Map number to load (0 for random)")
 args = parser.parse_args()
 
 models_dir = f"models/{int(time.time())}/"

@@ -3,7 +3,7 @@ from stable_baselines3 import PPO
 from racerenv import RacerEnv
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--map", type=int, default=1, help="Map number to load")
+parser.add_argument("--map", type=int, default=1, help="Map number to load (0 for random)")
 args = parser.parse_args()
 
 models_dir = "models/1672412251"
