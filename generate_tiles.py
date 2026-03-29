@@ -69,8 +69,10 @@ def draw_curve_dashes(tile, cx, cy, tile_id, theme):
         angle = start_angle + (end_angle - start_angle) * i / num_points
         px = cx + CENTER_R * math.cos(angle)
         py = cy + CENTER_R * math.sin(angle)
-        if 0 <= px < TILE_SIZE and 0 <= py < TILE_SIZE:
-            arc_points.append((int(px), int(py)))
+        if -1 <= px <= TILE_SIZE and -1 <= py <= TILE_SIZE:
+            clamped = (max(0, min(int(px), TILE_SIZE - 1)),
+                       max(0, min(int(py), TILE_SIZE - 1)))
+            arc_points.append(clamped)
 
     # Draw dashed: ~10 sample points on, ~10 off
     dash_segs = 10
