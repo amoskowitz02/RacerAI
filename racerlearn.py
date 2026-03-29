@@ -6,9 +6,9 @@ from racerenv import RacerEnv
 import time
 
 
-def make_env(map_number):
+def make_env(map_number, composite_id=None):
     def _init():
-        return RacerEnv(map_number=map_number)
+        return RacerEnv(map_number=map_number, composite_id=composite_id)
     return _init
 
 
@@ -29,7 +29,8 @@ def main():
     os.makedirs(logdir, exist_ok=True)
 
     if args.envs > 1:
-        env = DummyVecEnv([make_env(args.map) for _ in range(args.envs)])
+        RacerEnv.setup_composite(args.envs)
+        env = DummyVecEnv([make_env(args.map, composite_id=i) for i in range(args.envs)])
     else:
         env = RacerEnv(map_number=args.map)
         env.reset()

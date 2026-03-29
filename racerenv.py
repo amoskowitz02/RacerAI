@@ -16,9 +16,28 @@ MAX_TICKS = FPS*60*60*100
 class RacerEnv(gym.Env):
     """Custom Environment that follows gym interface"""
 
-    def __init__(self, map_number=1):
+    # Class-level composite display for multi-env training
+    _composite_display = None
+    _composite_layout = None  # (cols, rows, cell_w, cell_h)
+    _composite_count = 0
+
+    @classmethod
+    def setup_composite(cls, num_envs):
+        """Set up a single shared display for multiple envs in a grid."""
+        import math
+        cols = math.ceil(math.sqrt(num_envs))
+        rows = math.ceil(num_envs / cols)
+        cell_w = WIN_WIDTH // cols
+        cell_h = WIN_HEIGHT // rows
+        pygame.init()
+        cls._composite_display = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
+        cls._composite_layout = (cols, rows, cell_w, cell_h)
+        cls._composite_count = num_envs
+
+    def __init__(self, map_number=1, composite_id=None):
         super(RacerEnv, self).__init__()
         self.map_number = map_number
+        self.composite_id = composite_id
         if map_number == 0:
             # Random map mode: pick a random map, will re-pick on each reset()
             self.map_config = MAPS[random.choice(list(MAPS.keys()))]
@@ -103,8 +122,19 @@ class RacerEnv(gym.Env):
         self.screen.blit(self.time_surface, (20, WIN_HEIGHT - 2 * TEXTSIZE - 30))
         self.screen.blit(self.score_surface, (20, WIN_HEIGHT - TEXTSIZE - 20))
 
-        self.clock.tick(FPS)
-        pygame.display.update()
+        if self.composite_id is not None and RacerEnv._composite_display is not None:
+            cols, rows, cell_w, cell_h = RacerEnv._composite_layout
+            col = self.composite_id % cols
+            row = self.composite_id // cols
+            scaled = pygame.transform.scale(self.screen, (cell_w, cell_h))
+            RacerEnv._composite_display.blit(scaled, (col * cell_w, row * cell_h))
+            # Only flip display after the last env draws
+            if self.composite_id == RacerEnv._composite_count - 1:
+                self.clock.tick(FPS)
+                pygame.display.update()
+        else:
+            self.clock.tick(FPS)
+            pygame.display.update()
 
     def step(self, action):
 
@@ -158,7 +188,10 @@ class RacerEnv(gym.Env):
             self.boundary_colors = self.map_config["boundary_colors"]
 
         pygame.init()
-        self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
+        if self.composite_id is not None:
+            self.screen = pygame.Surface((WIN_WIDTH, WIN_HEIGHT))
+        else:
+            self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
         self.clock = pygame.time.Clock()
 
         self.background_spritesheet = SpriteSheet(self.map_config["tileset"])
