@@ -159,7 +159,8 @@ class RacerEnv(gym.Env):
         self.all_sprites = pygame.sprite.LayeredUpdates()
         self.background = pygame.sprite.LayeredUpdates()
         start_x, start_y = self.map_config["start_pos"]
-        self.ai_player = AI_Player(self, start_x, start_y)
+        start_rot = self.map_config.get("start_rotation", 90)
+        self.ai_player = AI_Player(self, start_x, start_y, start_rot)
         self.car_mo = 0
 
         self.createTilemap()

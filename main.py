@@ -35,7 +35,8 @@ class Game:
         self.createTilemap()
 
         start_x, start_y = self.map_config["start_pos"]
-        self.player = Player(self, start_x, start_y)
+        start_rot = self.map_config.get("start_rotation", 90)
+        self.player = Player(self, start_x, start_y, start_rot)
 
     def events(self):
         for event in pygame.event.get():

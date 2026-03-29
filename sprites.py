@@ -14,9 +14,9 @@ class SpriteSheet():
         return image
 
 class AI_Player(pygame.sprite.LayeredUpdates):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, start_rotation=90):
         pygame.sprite.LayeredUpdates.__init__(self, (
-                                                AI_Player_Car(game, x, y),
+                                                AI_Player_Car(game, x, y, start_rotation),
                                                 Probe(game, x, y, 0, 3, 28),
                                                 Probe(game, x, y, 20, 3, 25),
                                                 Probe(game, x, y, 45, 3, 15),
@@ -138,14 +138,14 @@ class Probe(pygame.sprite.Sprite):
         self.rect.center = center
 
 class AI_Player_Car(pygame.sprite.Sprite):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, start_rotation=90):
 
         self.game = game
         self._layer = PLAYER_LAYER
         pygame.sprite.Sprite.__init__(self)
 
         self.mo = 0
-        self.rot = 90
+        self.rot = start_rotation
 
         self.x = x * TILESIZE+TILESIZE/2-PLAYERSIZE/2
         self.y = y * TILESIZE+TILESIZE/2-PLAYERSIZE/2
@@ -198,7 +198,7 @@ class AI_Player_Car(pygame.sprite.Sprite):
             self.rot -= math.pow(abs(self.mo), 1 / 4) * P_ROT_ACC
 
 class Player(pygame.sprite.Sprite):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, start_rotation=90):
 
         self.game = game
         self._layer = PLAYER_LAYER
@@ -209,7 +209,7 @@ class Player(pygame.sprite.Sprite):
 
         self.facing = 'up'
 
-        self.rot = 0
+        self.rot = start_rotation
         self.rot_dir = 'left'
         self.is_rot = False
 
