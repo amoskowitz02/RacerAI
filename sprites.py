@@ -17,13 +17,13 @@ class AI_Player(pygame.sprite.LayeredUpdates):
     def __init__(self, game, x, y, start_rotation=90):
         pygame.sprite.LayeredUpdates.__init__(self, (
                                                 AI_Player_Car(game, x, y, start_rotation),
-                                                Probe(game, x, y, 0, 3, 28),
-                                                Probe(game, x, y, 20, 3, 25),
-                                                Probe(game, x, y, 45, 3, 15),
-                                                Probe(game, x, y, -20, 3, 25),
-                                                Probe(game, x, y, -45, 3, 15),
-                                                Probe(game, x, y, 90, 3, 10),
-                                                Probe(game, x, y, -90, 3, 10),
+                                                Probe(game, x, y, 0, 3, 25),
+                                                Probe(game, x, y, 20, 3, 23),
+                                                Probe(game, x, y, 45, 3, 14),
+                                                Probe(game, x, y, -20, 3, 23),
+                                                Probe(game, x, y, -45, 3, 14),
+                                                Probe(game, x, y, 90, 3, 9),
+                                                Probe(game, x, y, -90, 3, 9),
                                                 # Probe(game, x, y, 160, 3, 25),
                                             ))
 

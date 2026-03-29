@@ -163,6 +163,7 @@ class RacerEnv(gym.Env):
 
         self.background_spritesheet = SpriteSheet(self.map_config["tileset"])
         self.player_img = pygame.image.load('car1.png').convert()
+        self.player_img = pygame.transform.scale(self.player_img, (PLAYERSIZE, PLAYERSIZE))
         self.player_img.set_colorkey(BLACK)
 
         self.all_sprites = pygame.sprite.LayeredUpdates()
