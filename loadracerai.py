@@ -4,16 +4,14 @@ from racerenv import RacerEnv
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--episodes", type=int, default=None, help="Number of episodes to run (default: infinite)")
-parser.add_argument("--map", type=int, default=1, help="Map number to load")
+parser.add_argument("--map", type=int, default=1, help="Map number to load (0 for random)")
+parser.add_argument("--model", type=str, required=True, help="Path to model zip (e.g. models/1743285600/50000.zip)")
 args = parser.parse_args()
-
-models_dir = "models/1672412251"
 
 env = RacerEnv(map_number=args.map)
 env.reset()
 
-model_path = f"{models_dir}/720000.zip"
-model = PPO.load(model_path, env=env, custom_objects={"observation_space": env.observation_space})
+model = PPO.load(args.model, env=env, custom_objects={"observation_space": env.observation_space})
 
 ep = 0
 while args.episodes is None or ep < args.episodes:

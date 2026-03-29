@@ -1,30 +1,37 @@
 import argparse
 from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import SubprocVecEnv
 import os
 from racerenv import RacerEnv
 import time
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--map", type=int, default=1, help="Map number to load (0 for random)")
+parser.add_argument("--envs", type=int, default=1, help="Number of parallel environments")
+parser.add_argument("--timesteps", type=int, default=100000, help="Total timesteps to train")
+parser.add_argument("--save-interval", type=int, default=10000, help="Save checkpoint every N timesteps")
 args = parser.parse_args()
 
 models_dir = f"models/{int(time.time())}/"
 logdir = f"logs/{int(time.time())}/"
 
-if not os.path.exists(models_dir):
-	os.makedirs(models_dir)
+os.makedirs(models_dir, exist_ok=True)
+os.makedirs(logdir, exist_ok=True)
 
-if not os.path.exists(logdir):
-	os.makedirs(logdir)
-
-env = RacerEnv(map_number=args.map)
-env.reset()
+if args.envs > 1:
+    env = SubprocVecEnv([lambda: RacerEnv(map_number=args.map) for _ in range(args.envs)])
+else:
+    env = RacerEnv(map_number=args.map)
+    env.reset()
 
 model = PPO('MlpPolicy', env, verbose=1, tensorboard_log=logdir)
 
-TIMESTEPS = 10000
-iters = 0
-while iters < 10:
-	iters += 1
-	model.learn(total_timesteps=TIMESTEPS, reset_num_timesteps=False, tb_log_name=f"PPO")
-	model.save(f"{models_dir}/{TIMESTEPS*iters}")
+print(f"Training with {args.envs} env(s) on map {'random' if args.map == 0 else args.map}")
+print(f"Saving to {models_dir}")
+
+steps_done = 0
+while steps_done < args.timesteps:
+    model.learn(total_timesteps=args.save_interval, reset_num_timesteps=False, tb_log_name="PPO")
+    steps_done += args.save_interval
+    model.save(f"{models_dir}/{steps_done}")
+    print(f"Checkpoint saved: {models_dir}/{steps_done}.zip")
