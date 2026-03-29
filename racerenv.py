@@ -145,7 +145,7 @@ class RacerEnv(gym.Env):
         return observation, self.reward, self.done, truncated, info
 
     # Racer game init method
-    def reset(self):
+    def reset(self, seed=None, options=None):
 
         self.done = False
         self.score = 0
