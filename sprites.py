@@ -213,8 +213,8 @@ class Player(pygame.sprite.Sprite):
         self.rot_dir = 'left'
         self.is_rot = False
 
-        self.x = x * PLAYERSIZE
-        self.y = y * PLAYERSIZE
+        self.x = x * TILESIZE + TILESIZE/2 - PLAYERSIZE/2
+        self.y = y * TILESIZE + TILESIZE/2 - PLAYERSIZE/2
         self.width = PLAYERSIZE
         self.height = PLAYERSIZE
 

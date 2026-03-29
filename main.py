@@ -1,9 +1,10 @@
-import pygame, sys
+import pygame, sys, argparse
 from config import *
 from sprites import *
+from maps import MAPS
 
 class Game:
-    def __init__(self):
+    def __init__(self, map_number=1):
         pygame.init()
         self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
         self.clock = pygame.time.Clock()
@@ -11,13 +12,14 @@ class Game:
         self.score = 0
         self.reward = 0
 
-        self.background_spritesheet = SpriteSheet('RaceTrack2.png')
+        self.map_config = MAPS[map_number]
+        self.background_spritesheet = SpriteSheet(self.map_config["tileset"])
         self.player_img = pygame.image.load('car1.png').convert()
         self.player_img.set_colorkey(BLACK)
         self.my_font = pygame.font.SysFont('Comic Sans MS', TEXTSIZE)
 
     def createTilemap(self):
-        for i, row in enumerate(track1):
+        for i, row in enumerate(self.map_config["grid"]):
             for j, col in enumerate(row):
                 Block(self, j, i, self.background_spritesheet.get_sprite(int(col)%8, int(col)//8, TILESIZE, TILESIZE))
 
@@ -32,7 +34,8 @@ class Game:
 
         self.createTilemap()
 
-        self.player = Player(self, 1, 2)
+        start_x, start_y = self.map_config["start_pos"]
+        self.player = Player(self, start_x, start_y)
 
     def events(self):
         for event in pygame.event.get():
@@ -83,7 +86,11 @@ class Game:
     def intro_screen(self):
         pass
 
-g = Game()
+parser = argparse.ArgumentParser()
+parser.add_argument("--map", type=int, default=1, help="Map number to load")
+args = parser.parse_args()
+
+g = Game(args.map)
 g.intro_screen()
 g.new()
 while g.running:
