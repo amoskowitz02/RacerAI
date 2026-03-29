@@ -169,6 +169,10 @@ class RacerEnv(gym.Env):
         self.background = pygame.sprite.LayeredUpdates()
         start_x, start_y = self.map_config["start_pos"]
         start_rot = self.map_config.get("start_rotation", 90)
+        # In random map mode, 50% chance to flip rotation 180° so the agent
+        # trains on both clockwise and counter-clockwise directions
+        if self.map_number == 0 and random.random() < 0.5:
+            start_rot = (start_rot + 180) % 360
         self.ai_player = AI_Player(self, start_x, start_y, start_rot)
         self.car_mo = 0
 
