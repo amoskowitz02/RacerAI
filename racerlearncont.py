@@ -1,9 +1,14 @@
+import argparse
 from stable_baselines3 import PPO
 from racerenv import RacerEnv
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--map", type=int, default=1, help="Map number to load")
+args = parser.parse_args()
+
 models_dir = "models/1672412251"
 
-env = RacerEnv()  # continuous: LunarLanderContinuous-v2
+env = RacerEnv(map_number=args.map)
 env.reset()
 
 model_path = f"{models_dir}/720000.zip"
