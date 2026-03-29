@@ -74,17 +74,20 @@ def draw_curve_dashes(tile, cx, cy, tile_id, theme):
                        max(0, min(int(py), TILE_SIZE - 1)))
             arc_points.append(clamped)
 
-    # Draw dashed: ~10 sample points on, ~10 off
+    # Start with half-gap (5 samples ≈ 8px) to match centered straight dash pattern,
+    # then alternate 10-sample dashes (~16px) and 10-sample gaps (~16px)
     dash_segs = 10
     gap_segs = 10
-    i = 0
+    half_gap = 5
+    i = half_gap  # skip initial half-gap
     drawing = True
-    while i < len(arc_points) - 1:
+    while i < len(arc_points) - half_gap:
         if drawing:
-            end = min(i + dash_segs, len(arc_points) - 1)
+            end = min(i + dash_segs, len(arc_points) - half_gap)
             for j in range(i, end):
-                pygame.draw.line(tile, theme["lane_line"],
-                                 arc_points[j], arc_points[j + 1], 2)
+                if j + 1 < len(arc_points):
+                    pygame.draw.line(tile, theme["lane_line"],
+                                     arc_points[j], arc_points[j + 1], 2)
             i = end
         else:
             i += gap_segs
@@ -130,9 +133,9 @@ def make_h_straight(theme):
     pygame.draw.rect(tile, theme["boundary"], top_boundary)
     pygame.draw.rect(tile, theme["boundary"], bot_boundary)
 
-    # Dashed center lane line
+    # Dashed center lane line — offset by 8 so both edges have equal 8px gaps
     center_y = TILE_SIZE // 2
-    for x in range(0, TILE_SIZE, 32):
+    for x in range(8, TILE_SIZE - 8, 32):
         pygame.draw.line(tile, theme["lane_line"], (x, center_y), (x + 16, center_y), 2)
 
     # Add grass texture to grass areas
@@ -155,9 +158,9 @@ def make_v_straight(theme):
     pygame.draw.rect(tile, theme["boundary"], left_boundary)
     pygame.draw.rect(tile, theme["boundary"], right_boundary)
 
-    # Dashed center lane line
+    # Dashed center lane line — offset by 8 so both edges have equal 8px gaps
     center_x = TILE_SIZE // 2
-    for y in range(0, TILE_SIZE, 32):
+    for y in range(8, TILE_SIZE - 8, 32):
         pygame.draw.line(tile, theme["lane_line"], (center_x, y), (center_x, y + 16), 2)
 
     # Add grass texture to grass areas
