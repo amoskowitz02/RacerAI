@@ -14,6 +14,7 @@ ROAD_OFFSET = (TILE_SIZE - ROAD_WIDTH) // 2  # 24
 OUTER_R = TILE_SIZE - ROAD_OFFSET  # 104
 INNER_R = ROAD_OFFSET  # 24
 BOUNDARY_W = 5
+CENTER_R = (INNER_R + OUTER_R) // 2  # 64 — midpoint of road band
 SHEET_SIZE = 1024
 GRID_COLS = SHEET_SIZE // TILE_SIZE  # 8
 
@@ -48,6 +49,34 @@ THEMES = {
         "output": "tilesets/night.png",
     },
 }
+
+
+def draw_curve_dashes(tile, cx, cy, theme):
+    """Draw dashed center line along the curve's quarter-circle arc."""
+    num_points = 60
+    arc_points = []
+    for i in range(num_points + 1):
+        angle = math.pi / 2 * i / num_points
+        px = cx + CENTER_R * math.cos(angle)
+        py = cy + CENTER_R * math.sin(angle)
+        if 0 <= px < TILE_SIZE and 0 <= py < TILE_SIZE:
+            arc_points.append((int(px), int(py)))
+
+    # Draw dashed: ~10 sample points on, ~10 off
+    dash_segs = 10
+    gap_segs = 10
+    i = 0
+    drawing = True
+    while i < len(arc_points) - 1:
+        if drawing:
+            end = min(i + dash_segs, len(arc_points) - 1)
+            for j in range(i, end):
+                pygame.draw.line(tile, theme["lane_line"],
+                                 arc_points[j], arc_points[j + 1], 2)
+            i = end
+        else:
+            i += gap_segs
+        drawing = not drawing
 
 
 def add_grass_texture(surface, grass_color):
@@ -91,13 +120,8 @@ def make_h_straight(theme):
 
     # Dashed center lane line
     center_y = TILE_SIZE // 2
-    dash_len = 12
-    gap_len = 8
-    x = 0
-    while x < TILE_SIZE:
-        end_x = min(x + dash_len, TILE_SIZE)
-        pygame.draw.line(tile, theme["lane_line"], (x, center_y), (end_x, center_y), 2)
-        x += dash_len + gap_len
+    for x in range(0, TILE_SIZE, 32):
+        pygame.draw.line(tile, theme["lane_line"], (x, center_y), (x + 16, center_y), 2)
 
     # Add grass texture to grass areas
     add_grass_texture(tile, theme["grass"])
@@ -121,13 +145,8 @@ def make_v_straight(theme):
 
     # Dashed center lane line
     center_x = TILE_SIZE // 2
-    dash_len = 12
-    gap_len = 8
-    y = 0
-    while y < TILE_SIZE:
-        end_y = min(y + dash_len, TILE_SIZE)
-        pygame.draw.line(tile, theme["lane_line"], (center_x, y), (center_x, end_y), 2)
-        y += dash_len + gap_len
+    for y in range(0, TILE_SIZE, 32):
+        pygame.draw.line(tile, theme["lane_line"], (center_x, y), (center_x, y + 16), 2)
 
     # Add grass texture to grass areas
     add_grass_texture(tile, theme["grass"])
@@ -138,23 +157,104 @@ def make_curve(tile_id, theme):
     """Create a curve tile. Center at corner opposite the curve interior."""
     tile = pygame.Surface((TILE_SIZE, TILE_SIZE))
     tile.fill(theme["grass"])
-
     cx, cy = CURVE_CENTERS[tile_id]
 
-    # Draw filled circle with road color at outer radius
-    # Since center is at a corner, only the quarter inside the tile is visible
-    pygame.draw.circle(tile, theme["road"], (cx, cy), OUTER_R)
-
-    # Draw filled circle with grass color at inner radius to hollow out center
+    # Layered filled circles create exact-width boundary rings:
+    # Outer boundary ring: OUTER_R-BOUNDARY_W to OUTER_R (99 to 104)
+    # Inner boundary ring: INNER_R to INNER_R+BOUNDARY_W (24 to 29)
+    # These match straight tile boundaries exactly.
+    pygame.draw.circle(tile, theme["boundary"], (cx, cy), OUTER_R)
+    pygame.draw.circle(tile, theme["road"], (cx, cy), OUTER_R - BOUNDARY_W)
+    pygame.draw.circle(tile, theme["boundary"], (cx, cy), INNER_R + BOUNDARY_W)
     pygame.draw.circle(tile, theme["grass"], (cx, cy), INNER_R)
 
-    # Draw boundary circle outlines at inner and outer radii
-    pygame.draw.circle(tile, theme["boundary"], (cx, cy), OUTER_R, BOUNDARY_W)
-    pygame.draw.circle(tile, theme["boundary"], (cx, cy), INNER_R, BOUNDARY_W)
-
-    # Add grass texture to grass areas
+    draw_curve_dashes(tile, cx, cy, theme)
     add_grass_texture(tile, theme["grass"])
     return tile
+
+
+def make_h_start(theme):
+    """Horizontal road with checkerboard start/finish pattern (tile 7)."""
+    tile = make_h_straight(theme)
+    checker_size = 8
+    start_x = (TILE_SIZE - 32) // 2
+    for row in range(ROAD_WIDTH // checker_size):
+        for col in range(32 // checker_size):
+            color = (255, 255, 255) if (row + col) % 2 == 0 else (0, 0, 0)
+            rect = pygame.Rect(
+                start_x + col * checker_size,
+                ROAD_OFFSET + row * checker_size,
+                checker_size, checker_size
+            )
+            pygame.draw.rect(tile, color, rect)
+    return tile
+
+def make_v_start(theme):
+    """Vertical road with checkerboard start/finish pattern (tile 8)."""
+    tile = make_v_straight(theme)
+    checker_size = 8
+    start_y = (TILE_SIZE - 32) // 2
+    for row in range(32 // checker_size):
+        for col in range(ROAD_WIDTH // checker_size):
+            color = (255, 255, 255) if (row + col) % 2 == 0 else (0, 0, 0)
+            rect = pygame.Rect(
+                ROAD_OFFSET + col * checker_size,
+                start_y + row * checker_size,
+                checker_size, checker_size
+            )
+            pygame.draw.rect(tile, color, rect)
+    return tile
+
+
+DIAGONAL_POLYS = {
+    9:  [(OUTER_R, TILE_SIZE), (0, INNER_R), (0, OUTER_R), (INNER_R, TILE_SIZE)],       # Bottom+Left
+    10: [(INNER_R, TILE_SIZE), (TILE_SIZE, INNER_R), (TILE_SIZE, OUTER_R), (OUTER_R, TILE_SIZE)],  # Bottom+Right
+    11: [(0, INNER_R), (OUTER_R, 0), (INNER_R, 0), (0, OUTER_R)],                       # Top+Left
+    12: [(INNER_R, 0), (TILE_SIZE, OUTER_R), (TILE_SIZE, INNER_R), (OUTER_R, 0)],       # Top+Right
+}
+
+def make_diagonal(tile_id, theme):
+    """Create a diagonal road tile — straight 45° band connecting two adjacent edges."""
+    tile = pygame.Surface((TILE_SIZE, TILE_SIZE))
+    tile.fill(theme["grass"])
+
+    poly = DIAGONAL_POLYS[tile_id]
+    pygame.draw.polygon(tile, theme["road"], poly)
+
+    # Boundary lines on both road edges
+    pygame.draw.line(tile, theme["boundary"], poly[0], poly[1], BOUNDARY_W)
+    pygame.draw.line(tile, theme["boundary"], poly[2], poly[3], BOUNDARY_W)
+
+    # Dashed center line
+    mid_start = ((poly[0][0] + poly[3][0]) // 2, (poly[0][1] + poly[3][1]) // 2)
+    mid_end = ((poly[1][0] + poly[2][0]) // 2, (poly[1][1] + poly[2][1]) // 2)
+    draw_diagonal_dashes(tile, mid_start, mid_end, theme)
+
+    add_grass_texture(tile, theme["grass"])
+    return tile
+
+def draw_diagonal_dashes(tile, start, end, theme):
+    """Draw dashed center line along a diagonal."""
+    dx = end[0] - start[0]
+    dy = end[1] - start[1]
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return
+    ux, uy = dx / length, dy / length
+    pos = 0.0
+    drawing = True
+    while pos < length:
+        if drawing:
+            x1 = int(start[0] + ux * pos)
+            y1 = int(start[1] + uy * pos)
+            end_pos = min(pos + 16, length)
+            x2 = int(start[0] + ux * end_pos)
+            y2 = int(start[1] + uy * end_pos)
+            pygame.draw.line(tile, theme["lane_line"], (x1, y1), (x2, y2), 2)
+            pos = end_pos
+        else:
+            pos += 16
+        drawing = not drawing
 
 
 def generate_tileset(theme):
@@ -162,7 +262,6 @@ def generate_tileset(theme):
     sheet = pygame.Surface((SHEET_SIZE, SHEET_SIZE))
     sheet.fill(theme["grass"])
 
-    # Build the 7 defined tiles
     tiles = {
         0: make_grass(theme),
         1: make_h_straight(theme),
@@ -171,17 +270,18 @@ def generate_tileset(theme):
         4: make_curve(4, theme),
         5: make_curve(5, theme),
         6: make_curve(6, theme),
+        7: make_h_start(theme),
+        8: make_v_start(theme),
+        9: make_diagonal(9, theme),
+        10: make_diagonal(10, theme),
+        11: make_diagonal(11, theme),
+        12: make_diagonal(12, theme),
     }
 
-    # Fill all 64 slots (8x8 grid)
     for idx in range(64):
         col = idx % GRID_COLS
         row = idx // GRID_COLS
-        if idx in tiles:
-            tile = tiles[idx]
-        else:
-            # Unused slots get grass
-            tile = make_grass(theme)
+        tile = tiles.get(idx, make_grass(theme))
         sheet.blit(tile, (col * TILE_SIZE, row * TILE_SIZE))
 
     return sheet
