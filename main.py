@@ -88,8 +88,13 @@ class Game:
         pass
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--map", type=int, default=1, help="Map number to load")
+parser.add_argument("--map", type=int, default=1, help="Map number to load (0 for random)")
 args = parser.parse_args()
+
+from maps import MAPS
+if args.map == 0:
+    import random
+    args.map = random.choice(list(MAPS.keys()))
 
 g = Game(args.map)
 g.intro_screen()
