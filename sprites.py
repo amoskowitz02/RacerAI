@@ -90,7 +90,8 @@ class Probe(pygame.sprite.Sprite):
 
         r = self.rot_offset + rot
 
-        increment = 17
+        coarse_step = 5  # must be <= boundary strip width to avoid skipping over it
+        increment = coarse_step
         done = False
 
         while not done and self.height <= 300:
@@ -99,7 +100,7 @@ class Probe(pygame.sprite.Sprite):
 
             spts = self.game.background.get_sprites_at((px,py))
 
-            if len(spts) == 0 and increment == 17:
+            if len(spts) == 0 and increment == coarse_step:
                 self.height -= increment
                 increment = 1
             elif len(spts) == 0:
@@ -108,7 +109,7 @@ class Probe(pygame.sprite.Sprite):
                 spt = spts[0]
                 pix = spt.image.get_at((int(px) - spt.x, int(py) - spt.y))
                 if tuple(pix[:3]) in self.game.boundary_colors:
-                    if increment == 17:
+                    if increment == coarse_step:
                         self.height -= increment
                         increment = 1
                     else:

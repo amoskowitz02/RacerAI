@@ -13,7 +13,7 @@ env = RacerEnv(map_number=args.map)
 env.reset()
 
 model_path = f"{models_dir}/720000.zip"
-model = PPO.load(model_path, env=env)
+model = PPO.load(model_path, env=env, custom_objects={"observation_space": env.observation_space})
 
 ep = 0
 while args.episodes is None or ep < args.episodes:

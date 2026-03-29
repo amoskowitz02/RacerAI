@@ -25,7 +25,7 @@ class RacerEnv(gym.Env):
         # Example when using discrete actions:
         self.action_space = spaces.Discrete(5)  # 0:none, 1:w, 2:a, 3:d, 4:s
         # Example for using image as input (channel-first; channel-last also works):
-        self.observation_space = spaces.Box(low=-100, high=WIN_WIDTH+100,
+        self.observation_space = spaces.Box(low=-100, high=500,
                                             shape=(MOVES_GOAL + 8,), dtype=np.float64)
 
     def createTilemap(self):
