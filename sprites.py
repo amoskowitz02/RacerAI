@@ -107,15 +107,16 @@ class Probe(pygame.sprite.Sprite):
             else:
                 spt = spts[0]
                 pix = spt.image.get_at((int(px) - spt.x, int(py) - spt.y))
-                if pix == (67, 67, 67, 255):
-                    self.height += increment
-                elif increment == 17:
-                    self.height -= increment
-                    increment = 1
+                if tuple(pix[:3]) in self.game.boundary_colors:
+                    if increment == 17:
+                        self.height -= increment
+                        increment = 1
+                    else:
+                        if self.height == 5:
+                            self.height = 1
+                        done = True
                 else:
-                    if self.height == 5:
-                        self.height = 1
-                    done = True
+                    self.height += increment
         self.height = min(self.height, 300)
 
 
