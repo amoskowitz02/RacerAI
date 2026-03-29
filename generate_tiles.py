@@ -57,6 +57,55 @@ THEMES = {
         "lane_line": (100, 100, 120),
         "output": "tilesets/night.png",
     },
+    "snow": {
+        "road": (180, 190, 200),
+        "grass": (230, 240, 250),
+        "boundary": (70, 130, 200),
+        "lane_line": (255, 255, 255),
+        "output": "tilesets/snow.png",
+    },
+    "sunset": {
+        "road": (80, 50, 50),
+        "grass": (180, 120, 60),
+        "boundary": (220, 80, 30),
+        "lane_line": (255, 200, 100),
+        "output": "tilesets/sunset.png",
+    },
+    "neon": {
+        "road": (20, 20, 30),
+        "grass": (10, 10, 20),
+        "boundary": (0, 255, 200),
+        "lane_line": (255, 0, 255),
+        "output": "tilesets/neon.png",
+    },
+    "forest": {
+        "road": (100, 80, 60),
+        "grass": (30, 80, 30),
+        "boundary": (139, 90, 43),
+        "lane_line": (200, 180, 140),
+        "output": "tilesets/forest.png",
+    },
+    "urban": {
+        "road": (60, 60, 65),
+        "grass": (140, 145, 140),
+        "boundary": (255, 255, 0),
+        "lane_line": (255, 255, 255),
+        "output": "tilesets/urban.png",
+    },
+    "tropical": {
+        "road": (180, 160, 130),
+        "grass": (0, 160, 100),
+        "boundary": (255, 100, 80),
+        "lane_line": (255, 240, 200),
+        "output": "tilesets/tropical.png",
+    },
+    "volcanic": {
+        "road": (50, 40, 40),
+        "grass": (30, 20, 15),
+        "boundary": (255, 80, 0),
+        "lane_line": (255, 140, 50),
+        "output": "tilesets/volcanic.png",
+    },
 }
 
 
