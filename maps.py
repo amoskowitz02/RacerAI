@@ -13,7 +13,7 @@ MAPS = {
         ],
         "boundary_colors": {(200, 50, 50)},
         "start_pos": (6, 6),
-        "start_rotation": 0,
+        "start_rotation": 270,
         "tileset": "tilesets/classic.png",
     },
     2: {
@@ -30,7 +30,7 @@ MAPS = {
         ],
         "boundary_colors": {(210, 120, 50)},
         "start_pos": (6, 6),
-        "start_rotation": 0,
+        "start_rotation": 270,
         "tileset": "tilesets/desert.png",
     },
     3: {
@@ -47,7 +47,7 @@ MAPS = {
         ],
         "boundary_colors": {(230, 200, 0)},
         "start_pos": (0, 3),
-        "start_rotation": 90,
+        "start_rotation": 0,
         "tileset": "tilesets/night.png",
     },
 }

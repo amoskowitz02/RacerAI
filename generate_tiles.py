@@ -26,6 +26,15 @@ CURVE_CENTERS = {
     6: (0, TILE_SIZE),      # B+L: center at bottom-left corner
 }
 
+# Angle ranges for curve dashes — each curve's arc sweeps through a different quadrant
+# relative to its center point, staying inside the tile
+CURVE_ANGLE_RANGES = {
+    3: (math.pi / 2, math.pi),          # T+R: bottom-left quadrant from center
+    4: (0, math.pi / 2),                # T+L: bottom-right quadrant from center
+    5: (math.pi, 3 * math.pi / 2),      # B+R: top-left quadrant from center
+    6: (3 * math.pi / 2, 2 * math.pi),  # B+L: top-right quadrant from center
+}
+
 THEMES = {
     "classic": {
         "road": (50, 50, 50),
@@ -51,12 +60,13 @@ THEMES = {
 }
 
 
-def draw_curve_dashes(tile, cx, cy, theme):
+def draw_curve_dashes(tile, cx, cy, tile_id, theme):
     """Draw dashed center line along the curve's quarter-circle arc."""
+    start_angle, end_angle = CURVE_ANGLE_RANGES[tile_id]
     num_points = 60
     arc_points = []
     for i in range(num_points + 1):
-        angle = math.pi / 2 * i / num_points
+        angle = start_angle + (end_angle - start_angle) * i / num_points
         px = cx + CENTER_R * math.cos(angle)
         py = cy + CENTER_R * math.sin(angle)
         if 0 <= px < TILE_SIZE and 0 <= py < TILE_SIZE:
@@ -168,7 +178,7 @@ def make_curve(tile_id, theme):
     pygame.draw.circle(tile, theme["boundary"], (cx, cy), INNER_R + BOUNDARY_W)
     pygame.draw.circle(tile, theme["grass"], (cx, cy), INNER_R)
 
-    draw_curve_dashes(tile, cx, cy, theme)
+    draw_curve_dashes(tile, cx, cy, tile_id, theme)
     add_grass_texture(tile, theme["grass"])
     return tile
 
@@ -187,6 +197,9 @@ def make_h_start(theme):
                 checker_size, checker_size
             )
             pygame.draw.rect(tile, color, rect)
+    # Re-draw boundary strips over checkerboard
+    pygame.draw.rect(tile, theme["boundary"], (0, ROAD_OFFSET, TILE_SIZE, BOUNDARY_W))
+    pygame.draw.rect(tile, theme["boundary"], (0, ROAD_OFFSET + ROAD_WIDTH - BOUNDARY_W, TILE_SIZE, BOUNDARY_W))
     return tile
 
 def make_v_start(theme):
@@ -203,6 +216,9 @@ def make_v_start(theme):
                 checker_size, checker_size
             )
             pygame.draw.rect(tile, color, rect)
+    # Re-draw boundary strips over checkerboard
+    pygame.draw.rect(tile, theme["boundary"], (ROAD_OFFSET, 0, BOUNDARY_W, TILE_SIZE))
+    pygame.draw.rect(tile, theme["boundary"], (ROAD_OFFSET + ROAD_WIDTH - BOUNDARY_W, 0, BOUNDARY_W, TILE_SIZE))
     return tile
 
 
