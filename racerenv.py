@@ -1,8 +1,9 @@
 import pygame, sys
 from config import *
 from sprites import *
-import gym
-from gym import spaces
+from maps import MAPS
+import gymnasium as gym
+from gymnasium import spaces
 import numpy as np
 import random
 import time
@@ -15,8 +16,10 @@ MAX_TICKS = FPS*60*60*100
 class RacerEnv(gym.Env):
     """Custom Environment that follows gym interface"""
 
-    def __init__(self):
+    def __init__(self, map_number=1):
         super(RacerEnv, self).__init__()
+        self.map_config = MAPS[map_number]
+        self.boundary_colors = self.map_config["boundary_colors"]
         # Define action and observation space
         # They must be gym.spaces objects
         # Example when using discrete actions:
@@ -26,7 +29,7 @@ class RacerEnv(gym.Env):
                                             shape=(MOVES_GOAL + 8,), dtype=np.float64)
 
     def createTilemap(self):
-        for i, row in enumerate(track1):
+        for i, row in enumerate(self.map_config["grid"]):
             for j, col in enumerate(row):
                 Block(self, j, i, self.background_spritesheet.get_sprite(int(col)%8, int(col)//8, TILESIZE, TILESIZE))
 
@@ -133,7 +136,8 @@ class RacerEnv(gym.Env):
             self.prev_actions)
         observation = np.array(observation)
 
-        return observation, self.reward, self.done, info
+        truncated = self.count >= MAX_TICKS
+        return observation, self.reward, self.done, truncated, info
 
     # Racer game init method
     def reset(self):
@@ -148,13 +152,14 @@ class RacerEnv(gym.Env):
         self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
         self.clock = pygame.time.Clock()
 
-        self.background_spritesheet = SpriteSheet('RaceTrack2.png')
+        self.background_spritesheet = SpriteSheet(self.map_config["tileset"])
         self.player_img = pygame.image.load('car1.png').convert()
         self.player_img.set_colorkey(BLACK)
 
         self.all_sprites = pygame.sprite.LayeredUpdates()
         self.background = pygame.sprite.LayeredUpdates()
-        self.ai_player = AI_Player(self, 6, 5)
+        start_x, start_y = self.map_config["start_pos"]
+        self.ai_player = AI_Player(self, start_x, start_y)
         self.car_mo = 0
 
         self.createTilemap()
@@ -181,7 +186,7 @@ class RacerEnv(gym.Env):
             self.prev_actions)
         observation = np.array(observation)
 
-        return observation  # reward, done, info can't be included
+        return observation, {}  # reward, done, info can't be included
 
     # def render(self, mode='human'):
     #     ...
