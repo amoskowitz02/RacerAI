@@ -85,7 +85,7 @@ class RacerEnv(gym.Env):
         for p in self.ai_player.sprites()[1:]:
             if p.height < 20:
                 self.reward -= 1
-        self.reward += 3 * min(speed, 4)  # speed bonus always applies (max +12)
+        self.reward += 5 * min(speed, 4)  # speed bonus always applies (max +20)
         self.score += self.reward
 
 
@@ -149,8 +149,8 @@ class RacerEnv(gym.Env):
             self.done = True
             print(self.score)
         elif self.done:
-            self.reward = -10000
-            print(self.score-10000)
+            self.reward = -2000
+            print(self.score-2000)
             print(self.time)
 
         info = {}
