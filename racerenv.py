@@ -11,7 +11,7 @@ from collections import deque
 
 MOVES_GOAL = 100
 
-MAX_TICKS = FPS*60*60*100
+MAX_TICKS = FPS * 120  # 120 seconds per episode
 
 class RacerEnv(gym.Env):
     """Custom Environment that follows gym interface"""
