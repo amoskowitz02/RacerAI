@@ -15,8 +15,8 @@ AI_LAYER = 3
 RED = (255, 0, 0)
 BLACK = (0, 0, 0)
 
-P_MAX_MO = 5.0
-P_MAX_ACC = 0.5
+P_MAX_MO = 10.0
+P_MAX_ACC = 0.8
 P_MIN_ACC = P_MAX_ACC/(1+P_MAX_MO*2)
 
 P_ROT_ACC = 2
