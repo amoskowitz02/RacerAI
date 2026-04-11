@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Training artifacts (large, local-only)
+logs/
+models/
+
+# Claude Code local state
+.claude/
+
+# Superpowers workflow artifacts
+docs/superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
