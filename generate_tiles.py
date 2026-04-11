@@ -73,7 +73,7 @@ THEMES = {
     },
     "neon": {
         "road": (20, 20, 30),
-        "grass": (10, 10, 20),
+        "grass": (10, 10, 55),
         "boundary": (0, 255, 200),
         "lane_line": (255, 0, 255),
         "output": "tilesets/neon.png",
