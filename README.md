@@ -77,6 +77,22 @@ python loadracerai.py --model models/1743285600/50000.zip --map 0  # random maps
 | `--map` | `1` | Map number (1-10), or 0 for random |
 | `--episodes` | infinite | Number of episodes to run |
 
+### `mapeditor.py` — Visual Map Editor
+
+Edit maps interactively and save them back to `maps.py`.
+
+```bash
+python mapeditor.py
+```
+
+| Key | Action |
+|-----|--------|
+| `0`-`7` | Place basic tiles (grass, straights, 1x1 corners, start lines) |
+| `D` / `F` / `G` / `H` | Place diagonal connectors |
+| `Q` / `W` / `A` / `S` | Place wide 2x2 corners (TL / TR / BL / BR) |
+| Arrow keys | Switch between maps |
+| `Ctrl+S` | Save changes to `maps.py` |
+
 ### `generate_tiles.py` — Regenerate Tilesets
 
 Run after modifying tile themes or tile generation code. Outputs 10 PNG tilesets to `tilesets/`.
