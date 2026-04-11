@@ -33,17 +33,25 @@ class RacerEnv(gym.Env):
         cls._composite_display = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
         cls._composite_layout = (cols, rows, cell_w, cell_h)
         cls._composite_count = num_envs
+        cls._composite_clock = pygame.time.Clock()
 
-    def __init__(self, map_number=1, composite_id=None):
+    def __init__(self, map_number=1, composite_id=None, show_probes=True, render_every=1, show_hud=True, fullscreen=False):
         super(RacerEnv, self).__init__()
         self.map_number = map_number
         self.composite_id = composite_id
+        self.show_probes = show_probes
+        self.render_every = render_every
+        self.show_hud = show_hud
+        self.fullscreen = fullscreen
+        self.pending_map_number = None
         if map_number == 0:
             # Random map mode: pick a random map, will re-pick on each reset()
-            self.map_config = MAPS[random.choice(list(MAPS.keys()))]
+            self.current_map_number = random.choice(list(MAPS.keys()))
+            self.map_config = MAPS[self.current_map_number]
         else:
+            self.current_map_number = map_number
             self.map_config = MAPS[map_number]
-        self.boundary_colors = self.map_config["boundary_colors"]
+        self.grass_color = self.map_config["grass_color"]
         # Define action and observation space
         # They must be gym.spaces objects
         # Example when using discrete actions:
@@ -57,10 +65,31 @@ class RacerEnv(gym.Env):
             for j, col in enumerate(row):
                 Block(self, j, i, self.background_spritesheet.get_sprite(int(col)%8, int(col)//8, TILESIZE, TILESIZE))
 
+    def _set_display_mode(self):
+        flags = pygame.SCALED
+        if self.fullscreen:
+            flags |= pygame.FULLSCREEN
+        self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT), flags)
+
+    def _switch_map(self, direction):
+        keys = sorted(MAPS.keys())
+        current = self.current_map_number if self.current_map_number in keys else keys[0]
+        new_map = keys[(keys.index(current) + direction) % len(keys)]
+        self.pending_map_number = new_map
+        self.done = True
+
     def events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.done = True
+            elif event.type == pygame.KEYDOWN and self.composite_id is None:
+                if event.key in (pygame.K_F11, pygame.K_f):
+                    self.fullscreen = not self.fullscreen
+                    self._set_display_mode()
+                elif event.key == pygame.K_RIGHT:
+                    self._switch_map(1)
+                elif event.key == pygame.K_LEFT:
+                    self._switch_map(-1)
 
     def calc_reward(self):
         # 1672345566
@@ -106,19 +135,30 @@ class RacerEnv(gym.Env):
         elif self.reward < 0:
             color = (200, 0, 0)
 
-        self.time = 'Time: ' + '{:0>2}'.format(self.count // 216000) + ':' + '{:0>2}'.format((self.count // 3600) % 60) + ':' + '{:0>2}'.format((self.count // 60) % 60)
-        self.time_surface = self.my_font.render(self.time, False, (0,0,0))
-        self.score_surface = self.my_font.render('Score: ' + str(int(self.score)), False, color)
-        self.speed_surface = self.my_font.render('Speed: ' + str(round(-self.car_mo, 2)), False, (0,0,0))
+        total_seconds = self.count // FPS
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+        self.time = f'Time: {hours:0>2}:{minutes:0>2}:{seconds:0>2}'
+
+        if self.show_hud:
+            self.time_surface = self.my_font.render(self.time, False, (0,0,0))
+            self.score_surface = self.my_font.render('Score: ' + str(int(self.score)), False, color)
+            self.speed_surface = self.my_font.render('Speed: ' + str(round(-self.car_mo, 2)), False, (0,0,0))
+            elapsed = time.time() - self.start_time
+            sim_fps = int(self.count / elapsed) if elapsed > 0 else 0
+            self.fps_surface = self.my_font.render(f'FPS: {sim_fps}', False, (0,0,0))
 
     def draw(self):
         self.screen.fill(BLACK)
         self.all_sprites.draw(self.screen)
         self.ai_player.draw(self.screen)
 
-        self.screen.blit(self.speed_surface, (20, WIN_HEIGHT - 3 * TEXTSIZE - 40))
-        self.screen.blit(self.time_surface, (20, WIN_HEIGHT - 2 * TEXTSIZE - 30))
-        self.screen.blit(self.score_surface, (20, WIN_HEIGHT - TEXTSIZE - 20))
+        if self.show_hud:
+            self.screen.blit(self.fps_surface, (20, WIN_HEIGHT - 4 * TEXTSIZE - 50))
+            self.screen.blit(self.speed_surface, (20, WIN_HEIGHT - 3 * TEXTSIZE - 40))
+            self.screen.blit(self.time_surface, (20, WIN_HEIGHT - 2 * TEXTSIZE - 30))
+            self.screen.blit(self.score_surface, (20, WIN_HEIGHT - TEXTSIZE - 20))
 
         if self.composite_id is not None and RacerEnv._composite_display is not None:
             cols, rows, cell_w, cell_h = RacerEnv._composite_layout
@@ -128,10 +168,12 @@ class RacerEnv(gym.Env):
             RacerEnv._composite_display.blit(scaled, (col * cell_w, row * cell_h))
             # Only flip display after the last env draws
             if self.composite_id == RacerEnv._composite_count - 1:
-                self.clock.tick(FPS)
+                if self.render_every == 1:
+                    RacerEnv._composite_clock.tick(FPS)
                 pygame.display.update()
         else:
-            self.clock.tick(FPS)
+            if self.render_every == 1:
+                self.clock.tick(FPS)
             pygame.display.update()
 
     def step(self, action):
@@ -142,16 +184,16 @@ class RacerEnv(gym.Env):
 
         self.events()
         self.update(action)
-        self.draw()
+        if self.count % self.render_every == 0:
+            self.draw()
         self.gameover()
 
         if self.count >= MAX_TICKS:
             self.done = True
-            print(self.score)
+            print(f"Score: {self.score:.2f} — Timeout — Map {self.current_map_number}: {self.map_config['name']}")
         elif self.done:
-            self.reward = -2000
-            print(self.score-2000)
-            print(self.time)
+            self.reward = -10000
+            print(f"Score: {self.score - 10000:.2f} — {self.time} — Map {self.current_map_number}: {self.map_config['name']}")
 
         info = {}
 
@@ -177,19 +219,27 @@ class RacerEnv(gym.Env):
 
         self.done = False
         self.score = 0
+        self.start_time = time.time()
         self.prev_action = 0
         self.reward = 0
         self.count = 0
 
-        if self.map_number == 0:
-            self.map_config = MAPS[random.choice(list(MAPS.keys()))]
-            self.boundary_colors = self.map_config["boundary_colors"]
+        if self.pending_map_number is not None:
+            self.map_number = self.pending_map_number
+            self.current_map_number = self.pending_map_number
+            self.map_config = MAPS[self.pending_map_number]
+            self.grass_color = self.map_config["grass_color"]
+            self.pending_map_number = None
+        elif self.map_number == 0:
+            self.current_map_number = random.choice(list(MAPS.keys()))
+            self.map_config = MAPS[self.current_map_number]
+            self.grass_color = self.map_config["grass_color"]
 
         pygame.init()
         if self.composite_id is not None:
             self.screen = pygame.Surface((WIN_WIDTH, WIN_HEIGHT))
         else:
-            self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
+            self._set_display_mode()
         self.clock = pygame.time.Clock()
 
         self.background_spritesheet = SpriteSheet(self.map_config["tileset"])
@@ -205,7 +255,7 @@ class RacerEnv(gym.Env):
         # trains on both clockwise and counter-clockwise directions
         if self.map_number == 0 and random.random() < 0.5:
             start_rot = (start_rot + 180) % 360
-        self.ai_player = AI_Player(self, start_x, start_y, start_rot)
+        self.ai_player = AI_Player(self, start_x, start_y, start_rot, show_probes=self.show_probes)
         self.car_mo = 0
 
         self.createTilemap()

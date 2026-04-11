@@ -4,13 +4,14 @@ from sprites import *
 from maps import MAPS
 
 class Game:
-    def __init__(self, map_number=1):
+    def __init__(self, map_number=1, show_hud=True):
         pygame.init()
         self.screen = pygame.display.set_mode((WIN_WIDTH, WIN_HEIGHT))
         self.clock = pygame.time.Clock()
         self.running = True
         self.score = 0
         self.reward = 0
+        self.show_hud = show_hud
 
         self.map_config = MAPS[map_number]
         self.background_spritesheet = SpriteSheet(self.map_config["tileset"])
@@ -55,13 +56,14 @@ class Game:
         self.reward += 1
         self.score += self.reward
 
-        color = (0, 0, 0)
-        if self.reward > 0:
-            color = (0, 0, 200)
-        elif self.reward < 0:
-            color = (200, 0, 0)
-        self.score_surface = self.my_font.render('Score: ' +  str(int(self.score)), False, color)
-        self.speed_surface = self.my_font.render('Speed: ' + str(round(-self.player.mo, 2)), False, (0,0,0))
+        if self.show_hud:
+            color = (0, 0, 0)
+            if self.reward > 0:
+                color = (0, 0, 200)
+            elif self.reward < 0:
+                color = (200, 0, 0)
+            self.score_surface = self.my_font.render('Score: ' +  str(int(self.score)), False, color)
+            self.speed_surface = self.my_font.render('Speed: ' + str(round(-self.player.mo, 2)), False, (0,0,0))
 
     def draw(self):
         self.screen.fill(BLACK)
@@ -70,8 +72,9 @@ class Game:
         #     player.draw(self.screen)
         # self.ai_players.draw(self.screen)
 
-        self.screen.blit(self.score_surface, (20, WIN_HEIGHT - 2*TEXTSIZE-30))
-        self.screen.blit(self.speed_surface, (20, WIN_HEIGHT - TEXTSIZE-20))
+        if self.show_hud:
+            self.screen.blit(self.score_surface, (20, WIN_HEIGHT - 2*TEXTSIZE-30))
+            self.screen.blit(self.speed_surface, (20, WIN_HEIGHT - TEXTSIZE-20))
         self.clock.tick(FPS)
         pygame.display.update()
 
@@ -90,6 +93,7 @@ class Game:
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--map", type=int, default=1, help="Map number to load (0 for random)")
+parser.add_argument("--no-hud", action="store_true", help="Hide HUD (score, speed)")
 args = parser.parse_args()
 
 from maps import MAPS
@@ -97,7 +101,7 @@ if args.map == 0:
     import random
     args.map = random.choice(list(MAPS.keys()))
 
-g = Game(args.map)
+g = Game(args.map, show_hud=not args.no_hud)
 g.intro_screen()
 g.new()
 while g.running:

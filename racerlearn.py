@@ -6,9 +6,9 @@ from racerenv import RacerEnv
 import time
 
 
-def make_env(map_number, composite_id=None):
+def make_env(map_number, composite_id=None, render_every=1):
     def _init():
-        return RacerEnv(map_number=map_number, composite_id=composite_id)
+        return RacerEnv(map_number=map_number, composite_id=composite_id, render_every=render_every)
     return _init
 
 
@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--timesteps", type=int, default=None, help="Total timesteps to train (default: infinite, Ctrl+C to stop)")
     parser.add_argument("--save-interval", type=int, default=10000, help="Save checkpoint every N timesteps")
     parser.add_argument("--resume", type=str, default=None, help="Path to model zip to continue training from")
+    parser.add_argument("--render-every", type=int, default=1, help="Only render every Nth frame (higher = faster training)")
     args = parser.parse_args()
 
     ts = int(time.time())
@@ -30,9 +31,9 @@ def main():
 
     if args.envs > 1:
         RacerEnv.setup_composite(args.envs)
-        env = DummyVecEnv([make_env(args.map, composite_id=i) for i in range(args.envs)])
+        env = DummyVecEnv([make_env(args.map, composite_id=i, render_every=args.render_every) for i in range(args.envs)])
     else:
-        env = RacerEnv(map_number=args.map)
+        env = RacerEnv(map_number=args.map, render_every=args.render_every)
         env.reset()
 
     if args.resume:

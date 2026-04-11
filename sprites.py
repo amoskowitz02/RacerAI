@@ -14,16 +14,17 @@ class SpriteSheet():
         return image
 
 class AI_Player(pygame.sprite.LayeredUpdates):
-    def __init__(self, game, x, y, start_rotation=90):
+    def __init__(self, game, x, y, start_rotation=90, show_probes=True):
+        self.show_probes = show_probes
         pygame.sprite.LayeredUpdates.__init__(self, (
                                                 AI_Player_Car(game, x, y, start_rotation),
-                                                Probe(game, x, y, 0, 3, 20),
-                                                Probe(game, x, y, 20, 3, 18),
-                                                Probe(game, x, y, 45, 3, 11),
-                                                Probe(game, x, y, -20, 3, 18),
-                                                Probe(game, x, y, -45, 3, 11),
-                                                Probe(game, x, y, 90, 3, 7),
-                                                Probe(game, x, y, -90, 3, 7),
+                                                Probe(game, x, y, 0, 3, 20, visible=show_probes),
+                                                Probe(game, x, y, 20, 3, 18, visible=show_probes),
+                                                Probe(game, x, y, 45, 3, 11, visible=show_probes),
+                                                Probe(game, x, y, -20, 3, 18, visible=show_probes),
+                                                Probe(game, x, y, -45, 3, 11, visible=show_probes),
+                                                Probe(game, x, y, 90, 3, 7, visible=show_probes),
+                                                Probe(game, x, y, -90, 3, 7, visible=show_probes),
                                                 # Probe(game, x, y, 160, 3, 25),
                                             ))
 
@@ -41,10 +42,11 @@ class AI_Player(pygame.sprite.LayeredUpdates):
 
 
 class Probe(pygame.sprite.Sprite):
-    def __init__(self, game, x, y, rot_offset, width, offset):
+    def __init__(self, game, x, y, rot_offset, width, offset, visible=True):
 
         self.game = game
         self._layer = AI_LAYER
+        self.visible = visible
         pygame.sprite.Sprite.__init__(self)
 
         self.rot_offset = rot_offset
@@ -57,7 +59,8 @@ class Probe(pygame.sprite.Sprite):
 
         self.image = pygame.Surface([self.width, self.height])
         self.image.set_colorkey((0,0,0))
-        self.image.fill((0,0,255))
+        if self.visible:
+            self.image.fill((0,0,255))
         self.rect = self.image.get_rect()
         self.rect.centerx = self.x
         self.rect.centery = self.y
@@ -108,7 +111,10 @@ class Probe(pygame.sprite.Sprite):
             else:
                 spt = spts[0]
                 pix = spt.image.get_at((int(px) - spt.x, int(py) - spt.y))
-                if tuple(pix[:3]) in self.game.boundary_colors:
+                gc = self.game.grass_color
+                pr, pg, pb = pix[0], pix[1], pix[2]
+                is_land = (abs(pr - gc[0]) <= 20 and abs(pg - gc[1]) <= 20 and abs(pb - gc[2]) <= 20)
+                if is_land:
                     if increment == coarse_step:
                         self.height -= increment
                         increment = 1
@@ -131,7 +137,8 @@ class Probe(pygame.sprite.Sprite):
 
         self.image = pygame.Surface([self.width, self.height])
         self.image.set_colorkey((0, 0, 0))
-        self.image.fill((0, 0, 255))
+        if self.visible:
+            self.image.fill((0, 0, 255))
 
         self.image = pygame.transform.rotate(self.image, r)
         center = self.rect.center
